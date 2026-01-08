@@ -21,28 +21,25 @@ use App\Http\Controllers\Admin\ProfilWebController as AdminProfilWebController;
 
 /*
 |--------------------------------------------------------------------------
-| Test Auth
+| Test Auth (Gunakan ini untuk cek status login kamu)
 |--------------------------------------------------------------------------
 */
 Route::get('/test-auth', function (Request $request) {
-    $u = $request->user();
-    return $u ? "LOGIN OK: {$u->email} | role=" . ($u->role ?? 'null') : "BELUM LOGIN";
+    $u = Auth::user();
+    return $u ? "ANDA LOGIN SEBAGAI: {$u->email} | ROLE ANDA: " . ($u->role ?? 'TIDAK ADA ROLE') : "ANDA BELUM LOGIN";
 });
 
 /*
 |--------------------------------------------------------------------------
-| PUBLIC ROUTES (Halaman Depan)
+| PUBLIC ROUTES
 |--------------------------------------------------------------------------
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/profil', [UserProfilController::class, 'index'])->name('profil');
-
 Route::get('/berita', [UserBeritaController::class, 'index'])->name('berita.index');
 Route::get('/berita/{id}', [UserBeritaController::class, 'show'])->name('berita.show');
-
 Route::get('/galeri', [UserGaleriController::class, 'index'])->name('galeri.index');
 Route::get('/galeri/{id}', [UserGaleriController::class, 'show'])->name('galeri.show');
-
 Route::get('/pengumuman', [UserPengumumanController::class, 'index'])->name('pengumuman.index');
 Route::get('/pengumuman/{id}', [UserPengumumanController::class, 'show'])->name('pengumuman.show');
 
@@ -55,17 +52,18 @@ require __DIR__.'/auth.php';
 
 /*
 |--------------------------------------------------------------------------
-| AUTHENTICATED AREA (Dashboard & Admin)
+| AUTHENTICATED AREA
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth'])->group(function () {
 
-    // Route Dashboard Utama (Ini yang tadi bikin error)
+    // LOGIKA PENGALIHAN OTOMATIS
     Route::get('/dashboard', function () {
-        if (Auth::user()->role == 'admin') {
-            return redirect()->route('admin.dashboard');
+        // Kita paksa check role dengan strtolower agar tidak typo Besar/Kecil
+        if (strtolower(Auth::user()->role) == 'admin') {
+            return redirect('/admin/dashboard');
         }
-        return redirect()->route('user.dashboard');
+        return redirect('/user/dashboard');
     })->name('dashboard');
 
     // Dashboard User
@@ -74,9 +72,7 @@ Route::middleware(['auth'])->group(function () {
     })->name('user.dashboard');
 
     // Dashboard Admin
-    Route::get('/admin/dashboard', function () {
-        return view('dashboard.admin');
-    })->name('admin.dashboard');
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
 
     // CRUD Admin
     Route::resource('/admin/berita', AdminBeritaController::class)->names('admin.berita');
@@ -88,7 +84,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/profil-website', [AdminProfilWebController::class, 'store'])->name('profilweb.store');
     Route::put('/profil-website/{id}', [AdminProfilWebController::class, 'update'])->name('profilweb.update');
     
-    // Profile Akun
+    // Profile Akun (Bawaan Breeze)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
